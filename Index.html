@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Darkz Hub Scriptd and ui builder</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --accent: #ff4747; 
+            --accent-glow: rgba(255, 71, 71, 0.2);
+            --bg: #030305; 
+            --sidebar: #08080c;
+            --card: #0c0c12; 
+            --border: #1a1a24; 
+            --text: #ffffff; 
+            --subtext: #8e8e9c;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 340px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; }
+        .side-header { padding: 40px; border-bottom: 1px solid var(--border); }
+        .logo-text { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
+        .logo-text span { color: var(--accent); }
+        
+        .nav-items { padding: 20px; flex: 1; }
+        .nav-btn { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; cursor: pointer; color: var(--subtext); margin-bottom: 5px; font-weight: 600; }
+        .nav-btn:hover { background: #11111a; color: #fff; }
+        .nav-btn.active { background: var(--accent); color: white; box-shadow: 0 10px 20px var(--accent-glow); }
+
+        /* Main Screen */
+        .main { flex: 1; position: relative; overflow-y: auto; background: radial-gradient(circle at top right, #1a1010, transparent); }
+        .screen { display: none; padding: 50px; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard Cards */
+        .dash-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .glass-card { background: var(--card); border: 1px solid var(--border); padding: 30px; border-radius: 20px; position: relative; }
+        .script-btn { background: #16161e; border: 1px solid var(--border); color: white; padding: 15px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 15px; font-weight: 700; text-align: left; }
+        .script-btn:hover { border-color: var(--accent); transform: scale(1.02); }
+        .script-btn i { color: var(--accent); }
+
+        /* Builder Elements */
+        .builder-grid { display: grid; grid-template-columns: 350px 1fr; gap: 30px; }
+        .tab-box { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 16px; margin-bottom: 15px; }
+        .el-btn { background: #050508; border: 1px solid var(--border); color: var(--subtext); padding: 10px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+        .el-btn:hover { background: var(--accent); color: white; }
+
+        /* Mockup */
+        .mockup { width: 100%; height: 500px; background: #08080c; border: 1px solid var(--border); border-radius: 20px; display: flex; overflow: hidden; }
+        .mock-side { width: 180px; background: #050508; border-right: 1px solid var(--border); padding: 20px; }
+        .mock-main { flex: 1; padding: 30px; }
+
+        /* Modals */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(10px); }
+        .modal-box { background: var(--card); border: 1px solid var(--border); padding: 40px; border-radius: 24px; width: 600px; max-height: 80vh; overflow-y: auto; }
+        
+        input, textarea { width: 100%; background: #050508; border: 1px solid var(--border); padding: 15px; color: #fff; border-radius: 12px; margin-top: 10px; outline: none; }
+        .primary-btn { background: var(--accent); color: white; border: none; padding: 18px; border-radius: 14px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="side-header">
+            <div class="logo-text">STRIKE<span>X</span></div>
+        </div>
+        <div class="nav-items">
+            <div class="nav-btn active" onclick="setScreen('dashboard')"><i data-lucide="layout"></i> Dashboard</div>
+            <div class="nav-btn" onclick="setScreen('builder')"><i data-lucide="cpu"></i> Visual Builder</div>
+            <div class="nav-btn" onclick="setScreen('settings')"><i data-lucide="zap"></i> Intro Settings</div>
+        </div>
+        <div style="padding: 20px; border-top: 1px solid var(--border);">
+            <button class="primary-btn" style="margin:0;" onclick="exportFinal()">EXPORT FULL LUA</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <div id="screen-dashboard" class="screen active">
+            <h1 style="font-weight: 800; font-size: 32px; margin-bottom: 10px;">Welcome, Developer</h1>
+            <p style="color: var(--subtext); margin-bottom: 40px;">Manage your scripts and quick-access imports below.</p>
+            
+            <div class="dash-grid">
+                <div class="glass-card">
+                    <h3 style="margin:0;">Quick Script Imports</h3>
+                    <p style="color:var(--subtext); font-size:13px;">Copy these pre-made scripts instantly.</p>
+                    
+                    <button class="script-btn" onclick="copyRaw('loadstring(game:HttpGet(&quot;https://raw.githubusercontent.com/XXSCRIPTS/Darkz-99nights/refs/heads/main/noskidlilbrohaha.lua&quot;))()')">
+                        <i data-lucide="moon"></i> Copy 99nights Script
+                    </button>
+                    
+                    <button class="script-btn" onclick="copyRaw('loadstring(game:HttpGet(&quot;https://raw.githubusercontent.com/XXSCRIPTS/Darksaken/refs/heads/main/DarkzScriptsnoskid.lua&quot;))()')">
+                        <i data-lucide="skull"></i> Copy Forsaken Script
+                    </button>
+                </div>
+
+                <div class="glass-card">
+                    <h3 style="margin:0;">Project Stats</h3>
+                    <div style="margin-top: 20px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                            <span style="color:var(--subtext)">Total Tabs</span>
+                            <span id="stat-tabs">0</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span style="color:var(--subtext)">UI Elements</span>
+                            <span id="stat-els">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-builder" class="screen">
+            <div class="builder-grid">
+                <div>
+                    <button class="primary-btn" style="margin-bottom:20px;" onclick="addTab()">+ Add New Tab</button>
+                    <div id="tab-list"></div>
+                </div>
+                <div>
+                    <div class="mockup">
+                        <div class="mock-side" id="mock-nav"></div>
+                        <div class="mock-main">
+                            <h2 id="prev-tab-title" style="margin:0;">Home</h2>
+                            <div id="mock-els" style="margin-top:20px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-settings" class="screen">
+            <div class="glass-card" style="max-width: 600px;">
+                <h2>Intro Animation Logic</h2>
+                <label style="color:var(--accent); font-weight:800; font-size:11px;">LOADING TEXT</label>
+                <input type="text" id="cfg-text" value="Blz">
+                <label style="color:var(--accent); font-weight:800; font-size:11px; display:block; margin-top:20px;">LOGO ID (RBXASSETID)</label>
+                <input type="text" id="cfg-logo" value="136775034024417">
+            </div>
+        </div>
+    </div>
+
+    <div id="icon-modal" class="modal">
+        <div class="modal-box">
+            <h3>Lucide Icon Search</h3>
+            <input type="text" id="icon-q" placeholder="Search icons (e.g. sword, user, ghost)..." oninput="drawIcons()">
+            <div id="icon-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        let DATA = { tabs: [] };
+        let activeIdx = 0;
+        let iconTarget = null;
+        const ICONS = Object.keys(lucide.icons);
+
+        function setScreen(s) {
+            document.querySelectorAll('.screen').forEach(scr => scr.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('screen-'+s).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function copyRaw(txt) {
+            navigator.clipboard.writeText(txt);
+            alert("Script copied to clipboard!");
+        }
+
+        function addTab() {
+            const name = prompt("Tab Name:");
+            if(name) {
+                DATA.tabs.push({ title: name, icon: 'home', elements: [] });
+                activeIdx = DATA.tabs.length - 1;
+                render();
+            }
+        }
+
+        function addEl(type) {
+            let el = { type, title: type, code: 'print("Hello")' };
+            if(type === 'Slider') { el.min = 0; el.max = 100; el.def = 50; }
+            if(type === 'Input') { el.icon = "pencil"; el.place = "Value..."; }
+            DATA.tabs[activeIdx].elements.push(el);
+            render();
+        }
+
+        function render() {
+            const tabList = document.getElementById('tab-list');
+            const mockNav = document.getElementById('mock-nav');
+            const mockEls = document.getElementById('mock-els');
+            
+            tabList.innerHTML = ""; mockNav.innerHTML = ""; mockEls.innerHTML = "";
+            let totalEls = 0;
+
+            DATA.tabs.forEach((t, i) => {
+                const isAct = i === activeIdx;
+                totalEls += t.elements.length;
+                
+                tabList.innerHTML += `
+                    <div class="tab-box" style="border-color:${isAct?'var(--accent)':'var(--border)'}">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span onclick="openIcons(${i})" style="cursor:pointer"><i data-lucide="${t.icon}" size="14"></i> ${t.title}</span>
+                            <button onclick="activeIdx=${i};render()">Edit</button>
+                        </div>
+                        ${isAct ? `
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:15px;">
+                                <button class="el-btn" onclick="addEl('Button')">Button</button>
+                                <button class="el-btn" onclick="addEl('Toggle')">Toggle</button>
+                                <button class="el-btn" onclick="addEl('Slider')">Slider</button>
+                                <button class="el-btn" onclick="addEl('Input')">Input</button>
+                                <button class="el-btn" onclick="addEl('Dropdown')">Dropdown</button>
+                                <button class="el-btn" onclick="addEl('Keybind')">Keybind</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                mockNav.innerHTML += `<div style="display:flex; align-items:center; gap:8px; padding:10px; color:${isAct?'white':'#444'}">
+                    <i data-lucide="${t.icon}" size="14"></i> ${t.title}
+                </div>`;
+            });
+
+            if(DATA.tabs[activeIdx]) {
+                document.getElementById('prev-tab-title').innerText = DATA.tabs[activeIdx].title;
+                DATA.tabs[activeIdx].elements.forEach(e => {
+                    mockEls.innerHTML += `<div style="background:#111; padding:12px; border-radius:10px; margin-bottom:10px; border:1px solid #222; display:flex; justify-content:space-between;">
+                        ${e.title} <span style="color:var(--accent); font-size:10px;">${e.type}</span>
+                    </div>`;
+                });
+            }
+
+            document.getElementById('stat-tabs').innerText = DATA.tabs.length;
+            document.getElementById('stat-els').innerText = totalEls;
+            lucide.createIcons();
+        }
+
+        function openIcons(i) {
+            iconTarget = i;
+            document.getElementById('icon-modal').style.display = 'flex';
+            drawIcons();
+        }
+
+        function drawIcons() {
+            const q = document.getElementById('icon-q').value.toLowerCase();
+            const grid = document.getElementById('icon-grid');
+            grid.innerHTML = "";
+            ICONS.filter(k => k.includes(q)).slice(0, 40).forEach(k => {
+                grid.innerHTML += `<div onclick="setIcon('${k}')" style="padding:10px; border:1px solid #222; border-radius:8px; text-align:center; cursor:pointer;">
+                    <i data-lucide="${k}"></i><div style="font-size:9px;">${k}</div>
+                </div>`;
+            });
+            lucide.createIcons();
+        }
+
+        function setIcon(k) {
+            DATA.tabs[iconTarget].icon = k;
+            document.getElementById('icon-modal').style.display = 'none';
+            render();
+        }
+
+        function exportFinal() {
+            let lua = `-- Pros\nlocal word = "${document.getElementById('cfg-text').value}"\n`;
+            lua += `local logo_id = "rbxassetid://${document.getElementById('cfg-logo').value}"\n\n`;
+            lua += `local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()\n`;
+            lua += `local Window = WindUI:CreateWindow({ Title = "myhub", Author = "who?", Background = "rbxassetid://yourimageid" })\n\n`;
+
+            DATA.tabs.forEach(t => {
+                lua += `local Tab = Window:Tab({ Title = "${t.title}", Icon = "${t.icon}" })\n\n`;
+                t.elements.forEach(e => {
+                    if(e.type === 'Keybind') {
+                        lua += `Tab:Keybind({ Title = "${e.title}", Value = "G", Callback = function(v) Window:SetToggleKey(Enum.KeyCode[v]) end })\n`;
+                    } else {
+                        lua += `Tab:${e.type}({ Title = "${e.title}", Callback = function(v) ${e.code} end })\n`;
+                    }
+                });
+            });
+
+            lua += `\n-- Here\n`;
+            navigator.clipboard.writeText(lua);
+            alert("Exported Full Script to Clipboard!");
+        }
+
+        render();
+    </script>
+</body>
+                          </html>
